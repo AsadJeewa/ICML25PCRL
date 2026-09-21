@@ -126,17 +126,19 @@ class Config_reacher_OffPolicy(Config_OffPolicy):
         self.ref_point = np.array([-100.0, -100.0, -100.0, -100.0])
         self.r_dim = 4
         self.gamma = 0.98
-        self.total_timesteps = 2000000
+        self.total_timesteps = 3000000
         self.num_eval_weights = 100
         self.eval_freq = 1000
-        self.batch_size = 128
-        self.buffer_size = int(5e5)
-        self.learning_rate = 1e-4
+        self.batch_size = 64
+        self.buffer_size = int(2e6)
+        self.learning_rate = 3e-4
         self.epsilon_decay_steps = 50000
-        self.learning_starts = 5000
-        self.net_arch = [256, 256, 256, 256]
-        self.target_net_update_freq = 2000
-        self.max_episode_steps = 250
+        self.learning_starts = 100
+        self.net_arch = [256, 256, 256]
+        self.target_net_update_freq = 1000
+        self.max_episode_steps = None
+        self.max_grad_norm = 0.1
+        self.homotopy_decay_steps = 10000
 
 class Config_dst_OffPolicy(Config_OffPolicy):
     def __init__(self) -> None:
@@ -149,13 +151,13 @@ class Config_dst_OffPolicy(Config_OffPolicy):
         self.eval_freq = 1000
         self.net_arch = [256, 256]
         self.buffer_size = int(5e4)
-        self.initial_epsilon = 1.0
+        self.initial_epsilon = 0.5
         self.final_epsilon = 0.01
         self.epsilon_decay_steps = 100000
         self.initial_homotopy_lambda = 0.2
         self.final_homotopy_lambda = 0.2
         self.gradient_updates = 2
-        self.per = False
+        # self.per = False
         self.warmup_steps = 10000
         self.initial_lam = 0.5
         self.initial_exp = 2.0
