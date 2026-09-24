@@ -113,11 +113,13 @@ class Config_reacher_OnPolicy(Config_OnPolicy):
         self.num_eval_weights = 100
         self.train_eps = 40
         self.max_steps = 250
-        self.eps_clip = 0.001
+        self.eps_clip = 0.01
         self.entropy_coef = 0.001
         self.max_grad_norm = None
         self.test_eps = 10
         self.eval_freq = 30000
+        self.k_epochs = 2
+        self.update_freq = 250
 
 class Config_reacher_OffPolicy(Config_OffPolicy):
     def __init__(self) -> None:

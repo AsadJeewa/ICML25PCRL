@@ -987,7 +987,7 @@ class PreCo(MOPolicy, MOAgent):
 
             if eval_env is not None and self.global_step % eval_freq == 0 and t_ >= warmup_steps:
                 current_front = [
-                    self.policy_eval(eval_env, weights=ew, num_episodes=num_eval_episodes_for_front, log=self.log)[2] #TODO change to 2 later
+                    self.policy_eval(eval_env, weights=ew, num_episodes=num_eval_episodes_for_front, log=self.log)[3]
                     for ew in eval_weights
                 ]
                 print(current_front, "current_front")
