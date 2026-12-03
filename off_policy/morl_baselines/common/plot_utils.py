@@ -4,6 +4,13 @@ import torch
 import matplotlib.pyplot as plt
 from scipy.stats import pearsonr, spearmanr
 
+def preco_action(agent, obs_tensor, w_tensor):
+    """Greedy PreCo action; the preference is scaled to unit length as in training."""
+    w = w_tensor.detach().cpu().numpy()
+    state = np.concatenate([obs_tensor.detach().cpu().numpy(), w / np.linalg.norm(w)])
+    return agent.greedy_action(state)
+
+
 def sample_line(n_points):
     return np.linspace(0, 1, n_points)
 
@@ -30,8 +37,7 @@ def sample_simplex_grid(n_points):
 def evaluate_line(run_id, seed, agent, algo, env, n_points=50, exp_note=""):
     algo_lower = algo.lower()
 
-    is_gpi = "gpi" in algo_lower
-    is_env = "env" in algo_lower
+    is_preco = "preco" in algo_lower
 
     ts = sample_line(n_points)
 
@@ -57,20 +63,8 @@ def evaluate_line(run_id, seed, agent, algo, env, n_points=50, exp_note=""):
 
             with torch.no_grad():
 
-                if is_gpi:
-                    action = agent.gpi_action(obs_tensor, w_tensor)
-
-                elif is_env:
-                    q = agent.q_net(
-                        obs_tensor.unsqueeze(0),
-                        w_tensor.unsqueeze(0)
-                    )
-
-                    action = torch.einsum(
-                        "bar,r->ba",
-                        q,
-                        w_tensor
-                    ).argmax(dim=1).item()
+                if is_preco:
+                    action = preco_action(agent, obs_tensor, w_tensor)
 
                 else:
                     action = env.action_space.sample()
@@ -147,8 +141,7 @@ def evaluate_line(run_id, seed, agent, algo, env, n_points=50, exp_note=""):
 def evaluate_simplex(run_id, seed, agent, algo, env, n_points=10, exp_note="", right_angled=True):
     algo_lower = algo.lower()
 
-    is_gpi = "gpi" in algo_lower
-    is_env = "env" in algo_lower
+    is_preco = "preco" in algo_lower
 
     ts, ss = sample_simplex_grid(n_points)
     rows = []
@@ -173,20 +166,8 @@ def evaluate_simplex(run_id, seed, agent, algo, env, n_points=10, exp_note="", r
 
             with torch.no_grad():
 
-                if is_gpi:
-                    action = agent.gpi_action(obs_tensor, w_tensor)
-
-                elif is_env:
-                    q = agent.q_net(
-                        obs_tensor.unsqueeze(0),
-                        w_tensor.unsqueeze(0)
-                    )
-
-                    action = torch.einsum(
-                        "bar,r->ba",
-                        q,
-                        w_tensor
-                    ).argmax(dim=1).item()
+                if is_preco:
+                    action = preco_action(agent, obs_tensor, w_tensor)
 
                 else:
                     action = env.action_space.sample()
