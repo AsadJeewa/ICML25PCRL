@@ -1,5 +1,6 @@
 import argparse
-from utils.config import Config_minecart_OnPolicy, Config_reacher_OnPolicy, Config_dst_OnPolicy
+from utils.config import Config_minecart_OnPolicy, Config_reacher_OnPolicy, Config_dst_OnPolicy, Config_ftn_OnPolicy   # add Config_ftn_OnPolicy
+from preco_save_results import save_results                                                                              # new import
 from utils.train import train, train_reacher, compute_metrics
 from utils.metrics import compute_all_controllability_metrics
 from utils.test import test
@@ -7,23 +8,66 @@ from utils.plot import plot_rewards
 from utils.env import env_agent_config, env_agent_config_reacher
 import numpy as np
 import sys
+import os
+import secrets
+from pathlib import Path
+import pandas as pd
+from morl_baselines.common.pareto import filter_pareto_dominated
+from morl_baselines.common.performance_indicators import hypervolume, sparsity, expected_utility
 
 CONFIG_REGISTRY = {
     "minecart": Config_minecart_OnPolicy,
     "reacher": Config_reacher_OnPolicy,
     "dst": Config_dst_OnPolicy,
+    "ftn": Config_ftn_OnPolicy,                 # new
 }
 TRAIN_REGISTRY = {
     "minecart": train,
     "dst": train,
     "reacher": train_reacher,
+    "ftn": train,                               # new
 }
 
 ENV_REGISTRY = {
     "minecart": env_agent_config,
     "dst": env_agent_config,
     "reacher": env_agent_config_reacher,
+    "ftn": env_agent_config,                    # new
 }
+
+ENV_IDS = {"dst": "deep-sea-treasure-v0", "minecart": "minecart-v0", "reacher": "mo-reacher-v5", "ftn": "fruit-tree-v0"}
+
+
+def save_results(cfg, env_name, weights, returns, algo="preco", exp_note=""):
+    env_id = ENV_IDS[env_name]
+    W, R = np.asarray(weights, dtype=float), np.asarray(returns, dtype=float)
+    num_obj = R.shape[1]
+    os.makedirs(f"results/{env_id}", exist_ok=True)
+
+    front = list(filter_pareto_dominated(R.tolist()))
+    ctrl = compute_all_controllability_metrics(W, R)
+    row = {
+        "seed": cfg.seed,
+        "hv": hypervolume(np.asarray(cfg.ref_point, dtype=float), front),
+        "sparsity": sparsity(front),
+        "eum": expected_utility(front, W),
+        "cardinality": len(front),
+        **ctrl,
+    }
+    path = f"results/{env_id}/metrics_seeds_{algo}_{exp_note}.csv"
+    pd.DataFrame([row]).to_csv(path, mode="a", index=False, header=not os.path.isfile(path))
+
+    df = pd.DataFrame({
+        "run_id": secrets.token_urlsafe(4)[:6], "training_seed": cfg.seed, "algo": algo,
+        **{f"w{i}": W[:, i] for i in range(num_obj)}, **{f"r{i}": R[:, i] for i in range(num_obj)},
+    })
+    df["t"] = W[:, 0]
+    if num_obj == 2:
+        path = f"results/{env_id}/pref_line_{algo}_{exp_note}.csv"
+    else:
+        df["s"] = W[:, 1]
+        path = f"results/{env_id}/pref_simplex_{algo}_{exp_note}.csv"
+    df.to_csv(path, mode="a", index=False, header=not Path(path).is_file())
 
 def main():
     parser = argparse.ArgumentParser()
@@ -87,7 +131,8 @@ def main():
         "Objective controllability:", [v for k, v in ctrl_metrics.items() if k.startswith("objective_controllability")]
     )
     print(cfg.seed, "seed")
-
+    save_results(cfg, args.env, refs, mean_rs, algo="preco", exp_note="")
+    
     plot_rewards(res_dic['rewards'], cfg, tag="train")
     np.set_printoptions(threshold=sys.maxsize)
     print(repr(np.array(mean_rs)), repr(np.array(refs)))
