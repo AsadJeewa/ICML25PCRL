@@ -1,12 +1,14 @@
 torch
 numpy
+pandas
 gym
 mo-gymnasium
+pygame
 matplotlib
 seaborn
 scipy
 deap
 pygmo
-pymoo 
+pymoo
 wandb
 morl-baselines
