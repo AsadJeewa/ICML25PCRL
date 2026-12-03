@@ -214,7 +214,7 @@ def train(cfg, env, agent):
             ep_reward = 0  
             ep_step = 0
             state = env.reset()[0]  
-            for _ in range(cfg.max_steps):
+            for t in range(cfg.max_steps):
                 if global_step >= cfg.total_timesteps:
                     break
                 global_step += 1
@@ -224,6 +224,8 @@ def train(cfg, env, agent):
                 next_state, reward, done, _ , _= env.step(action)  
                 #reward = reward[1:]
                 reward = reward[:cfg.r_dim]
+                if t == cfg.max_steps-1:
+                    done = True      
                 agent.memory.push((state, action,agent.log_probs,reward,done)) 
                 state = next_state  
                 agent.update(ref_vec) 
@@ -247,7 +249,7 @@ def train(cfg, env, agent):
                 for _ in range(cfg.eval_eps):
                     eval_ep_reward = 0
                     state = env.reset()[0]
-                    for _ in range(cfg.max_steps):
+                    for t in range(cfg.max_steps):
                         state = np.concatenate([state,ref_vec])
                         action = agent.predict_action(state) 
                         next_state, reward, done, _ , _ = env.step(action) 
@@ -450,7 +452,7 @@ def train_reacher(cfg, env, agent):
                 for _ in range(1):
                     eval_ep_reward = 0
                     state = env.reset()[0]
-                    for _ in range(cfg.max_steps):
+                    for t in range(cfg.max_steps):
                         state = np.concatenate([state,ref_vec])
                         action = agent.greedy_action(state) 
                         next_state, reward, done, _ , _ = env.step(action) 
