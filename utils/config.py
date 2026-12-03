@@ -58,6 +58,7 @@ class Config_OnPolicy(Config):
         self.update_freq = 100
         self.actor_hidden_dim = 256
         self.critic_hidden_dim = 256
+        self.num_hidden_layers = 2
         self.train_eps = 20
         self.max_steps = 100
         self.eval_eps = 5
@@ -100,6 +101,8 @@ class Config_minecart_OnPolicy(Config_OnPolicy):
         self.ref_point = np.array([-1.0, -1.0, -200.0])
         self.r_dim = 3
         self.num_eval_weights = 1000
+        self.gamma = 0.98
+        self.max_steps = 1000
         self.test_eps = 10
         self.eval_freq = 10000
 
@@ -149,7 +152,7 @@ class Config_dst_OffPolicy(Config_OffPolicy):
         self.ref_point = np.array([0.0, -50.0])
         self.r_dim = 2
         self.total_timesteps = 500000
-        self.num_eval_weights = 50
+        # self.num_eval_weights = 50
         self.eval_freq = 1000
         self.net_arch = [256, 256]
         self.buffer_size = int(5e4)
@@ -178,9 +181,38 @@ class Config_dst_OnPolicy(Config_OnPolicy):
         self.ref_point = np.array([0.0, -50.0])
         self.r_dim = 2
         self.total_timesteps = 500000
-        self.num_eval_weights = 50
+        # self.num_eval_weights = 50
+
+        self.gamma = 0.99
+        self.actor_lr = 3e-4
+        self.critic_lr = 3e-4
+        self.k_epochs = 10
+        self.eps_clip = 0.2
+        # self.entropy_coef = 0.0
+        self.entropy_coef = 0.01
+
         self.train_eps = 1
         self.max_steps = 50
         self.test_eps = 5
         self.eval_freq = 10000
-        self.entropy_coef = 0.01
+
+class Config_ftn_OnPolicy(Config_OnPolicy):
+    def __init__(self) -> None:
+        super().__init__()
+        self.env_name = "fruit-tree-v0"
+        self.depth = 6
+        self.ref_point = np.zeros(6)
+        self.r_dim = 6
+        self.total_timesteps = 1000000
+        self.num_eval_weights = 1000
+        self.num_hidden_layers = 3
+        self.gamma = 0.99
+        self.eps_clip = 0.001
+        self.entropy_coef = 0.001
+        self.k_epochs = 3
+        self.update_freq = 100
+        self.train_eps = 20
+        self.max_steps = 100
+        self.test_eps = 1
+        self.test_start = 50000
+        self.test_interval = 50000
