@@ -47,8 +47,8 @@ class Agent:
         
         self.gamma = cfg.gamma
         self.device = torch.device(cfg.device)
-        self.actor = ActorSoftmax(cfg.n_states+cfg.r_dim,cfg.n_actions, hidden_dim = cfg.actor_hidden_dim).to(self.device)
-        self.critic = Critic(cfg.n_states+cfg.r_dim,cfg.r_dim,hidden_dim=cfg.critic_hidden_dim).to(self.device) # mo dim
+        self.actor = ActorSoftmax(cfg.n_states+cfg.r_dim,cfg.n_actions, hidden_dim = cfg.actor_hidden_dim, num_hidden_layers = getattr(cfg, "num_hidden_layers", 2)).to(self.device)
+        self.critic = Critic(cfg.n_states+cfg.r_dim,cfg.r_dim,hidden_dim=cfg.critic_hidden_dim, num_hidden_layers = getattr(cfg, "num_hidden_layers", 2)).to(self.device) # mo dim
         self.actor_optimizer = torch.optim.Adam(self.actor.parameters(), lr=cfg.actor_lr)
         self.critic_optimizer = torch.optim.Adam(self.critic.parameters(), lr=cfg.critic_lr)
         self.memory = PGReplay()
