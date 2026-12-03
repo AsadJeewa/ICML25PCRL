@@ -1,6 +1,5 @@
 import argparse
 from utils.config import Config_minecart_OnPolicy, Config_reacher_OnPolicy, Config_dst_OnPolicy, Config_ftn_OnPolicy   # add Config_ftn_OnPolicy
-from preco_save_results import save_results                                                                              # new import
 from utils.train import train, train_reacher, compute_metrics
 from utils.metrics import compute_all_controllability_metrics
 from utils.test import test
