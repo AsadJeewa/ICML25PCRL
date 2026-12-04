@@ -186,10 +186,10 @@ class Config_dst_OnPolicy(Config_OnPolicy):
         self.gamma = 0.99
         self.actor_lr = 3e-4
         self.critic_lr = 3e-4
-        self.k_epochs = 10
-        self.eps_clip = 0.2
+        # self.k_epochs = 10
+        # self.eps_clip = 0.2
         # self.entropy_coef = 0.0
-        self.entropy_coef = 0.01
+        self.entropy_coef = 0.05
 
         self.train_eps = 1
         self.max_steps = 50
