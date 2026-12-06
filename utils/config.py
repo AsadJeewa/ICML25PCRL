@@ -68,6 +68,7 @@ class Config_OnPolicy(Config):
         self.test_eps = 10
         self.probscale = 4
         self.net_arch = [256, 256, 256, 256]
+        self.return_shift = None
 
 class Config_minecart_OffPolicy(Config_OffPolicy):
     def __init__(self) -> None:
@@ -105,6 +106,7 @@ class Config_minecart_OnPolicy(Config_OnPolicy):
         self.max_steps = 1000
         self.test_eps = 10
         self.eval_freq = 10000
+        self.return_shift = np.array([0.0, 0.0, -15.0])
 
 class Config_reacher_OnPolicy(Config_OnPolicy):
     def __init__(self) -> None:
@@ -191,10 +193,11 @@ class Config_dst_OnPolicy(Config_OnPolicy):
         # self.entropy_coef = 0.0
         self.entropy_coef = 0.05
 
-        self.train_eps = 1
+        # self.train_eps = 1
         self.max_steps = 50
         self.test_eps = 5
         self.eval_freq = 10000
+        self.return_shift = np.array([0.0, -50.0])
 
 class Config_ftn_OnPolicy(Config_OnPolicy):
     def __init__(self) -> None:
@@ -211,7 +214,6 @@ class Config_ftn_OnPolicy(Config_OnPolicy):
         self.entropy_coef = 0.001
         self.k_epochs = 3
         self.update_freq = 100
-        self.train_eps = 20
         self.max_steps = 100
         self.test_eps = 1
         self.test_start = 50000

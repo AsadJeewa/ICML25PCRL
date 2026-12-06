@@ -61,6 +61,8 @@ class Agent:
         self.ref_adv = 0
         self.lam = 2
         self.r_dim = cfg.r_dim
+        shift = getattr(cfg, "return_shift", None)
+        self.shift = torch.tensor(np.zeros(cfg.r_dim) if shift is None else shift, device=self.device, dtype=torch.float32)
         self.method = cfg.MO_algo_name
         self.method_list = {"CAP":self.update_CAP,"cagrad":self.update_CAGrad, "PreCo":self.update_PreCo,"EPO":self.update_EPO,"LS":self.update_LS,"SDMgrad":self.update_sdmg}
         assert self.method in self.method_list,'choose from "cagrad","PreCo","EPO","LS","SDMgrad","CAP"'
@@ -645,6 +647,7 @@ class Agent:
       
         returns = torch.tensor(np.array(returns), device=self.device, dtype=torch.float32)
 
+        shifted = returns - self.shift
         #returns = (returns - returns.mean()) / (returns.std() + 1e-5) # 1e-5 to avoid division by zero
         for kk in range(self.k_epochs):
             # compute advantage
@@ -673,9 +676,9 @@ class Agent:
             ref_vec = torch.tensor(ref_vec, device=self.device, dtype=torch.float32)
             ref_vec_KL = ref_vec/ref_vec.norm(p=1)
             # ref_vec = ref_vec/ref_vec.norm()
-            obj_vec = returns
+            obj_vec = shifted
 
-            obj_grad_KL = get_obj_grad_kl(ref_vec_KL,returns)# ref_1/obj_1, ref_2/obj_2
+            obj_grad_KL = get_obj_grad_kl(ref_vec_KL,shifted)# ref_1/obj_1, ref_2/obj_2
 
 
             #print(obj_vec[-5:],'nanan')
@@ -688,7 +691,7 @@ class Agent:
 
 
             self.ref_diff = (delta_obj.norm(dim=-1)).mean().item()
-            asobj = returns/(returns.norm(p=1,dim=-1).reshape(-1,1)+0.0001)+0.0001
+            asobj = shifted/(shifted.norm(p=1,dim=-1).reshape(-1,1)+0.0001)+0.0001
             loggg = torch.log(ref_vec_KL/asobj)
             loggg[torch.isnan(loggg)]=0
             loggg[loggg==-np.inf]=0
