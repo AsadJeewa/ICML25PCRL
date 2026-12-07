@@ -3,6 +3,8 @@ import numpy as np
 from utils.test import test
 from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 from morl_baselines.common.performance_indicators import hypervolume, sparsity, expected_utility
+from morl_baselines.common.pareto import filter_pareto_dominated
+from utils.metrics import compute_all_controllability_metrics
 import copy
 import wandb
 import os 
@@ -26,73 +28,22 @@ def compute_metrics(mean_rs, refs, ref_point):
     returns = np.asarray(mean_rs, dtype=np.float64)
     refs = np.asarray(refs, dtype=np.float64)
 
-    # ---------------------------------------------------------
-    # Preference alignment
-    # ---------------------------------------------------------
+    pareto_front = np.array(filter_pareto_dominated(returns.tolist()))   # distinct non-dominated points, as in morl_eval.py
+    non_dom_idx = [i for i, r in enumerate(returns) if (r == pareto_front).all(axis=1).any()]
 
-    return_norms = np.linalg.norm(returns, axis=1, keepdims=True)
-    return_norms = np.maximum(return_norms, 1e-12)
-
-    normalised_returns = returns / return_norms
-
-    preference_alignment = np.diag(
-        normalised_returns @ refs.T
-    )
-
-    alignment = preference_alignment.mean()
-
-    # ---------------------------------------------------------
-    # Pareto front
-    # ---------------------------------------------------------
-    # pymoo's NonDominatedSorting assumes minimisation,
-    # so negate returns ONLY for identifying the front.
-
-    obj_values = -returns
-
-    non_dom_idx = NonDominatedSorting().do(
-        obj_values,
-        only_non_dominated_front=True
-    )
-
-    # Keep front in original maximisation convention.
-    pareto_front = returns[non_dom_idx]
-
-    # ---------------------------------------------------------
-    # Hypervolume
-    # ---------------------------------------------------------
-    # MORL-Baselines hypervolume() internally negates both
-    # ref_point and points before passing them to pymoo.
-
-    hv = hypervolume(
-        ref_point=ref_point,
-        points=pareto_front
-    )
-
-    # ---------------------------------------------------------
-    # Sparsity + cardinality
-    # ---------------------------------------------------------
-
+    hv = hypervolume(ref_point=ref_point, points=pareto_front)
     sp = sparsity(pareto_front)
     cardinality = len(pareto_front)
     nr = cardinality / len(returns)
-
-    # ---------------------------------------------------------
-    # Expected Utility
-    # ---------------------------------------------------------
-    # EUM expects maximisation-convention returns.
-
-    eum = expected_utility(
-        front=pareto_front,
-        weights_set=refs
-    )
+    eum = expected_utility(front=pareto_front, weights_set=refs)
+    ctrl = compute_all_controllability_metrics(refs, returns)
 
     return {
-        "HV": hv,
-        "EUM": eum,
-        "Sparsity": sp,
-        "Cardinality": cardinality,
+        "HV": hv, "EUM": eum, "Sparsity": sp, "Cardinality": cardinality,
         "Non_Dominated_Ratio": nr,
-        "Alignment": alignment,
+        "Alignment": ctrl["preference_controllability"],
+        "OCO": ctrl["objective_controllability"],
+        "LS": ctrl["local_sensitivity"],
         "pareto_indices": non_dom_idx,
     }
 
