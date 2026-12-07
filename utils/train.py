@@ -37,12 +37,15 @@ def compute_metrics(mean_rs, refs, ref_point):
     nr = cardinality / len(returns)
     eum = expected_utility(front=pareto_front, weights_set=refs)
     ctrl = compute_all_controllability_metrics(refs, returns)
+    oco_vals = [v for k, v in ctrl.items()
+                if k.startswith("objective_controllability_") and k.rsplit("_", 1)[-1].isdigit()]
+    oco = float(np.mean(oco_vals))
 
     return {
         "HV": hv, "EUM": eum, "Sparsity": sp, "Cardinality": cardinality,
         "Non_Dominated_Ratio": nr,
         "Alignment": ctrl["preference_controllability"],
-        "OCO": ctrl["objective_controllability"],
+        "OCO": oco,
         "LS": ctrl["local_sensitivity"],
         "pareto_indices": non_dom_idx,
     }
